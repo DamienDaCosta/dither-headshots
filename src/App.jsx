@@ -46,7 +46,7 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportMode, setExportMode] = useState('headshot'); // 'headshot' | template id
-  const [personName, setPersonName] = useState('');
+  const [fieldValues, setFieldValues] = useState({}); // template field id → value
 
   const canvasRef = useRef(null);
   const rafRef = useRef(0);
@@ -119,7 +119,7 @@ export default function App() {
       // Branded preview renders at full retina export resolution, so
       // what you see is pixel-identical to the exported file.
       const result = template
-        ? await renderBrandedAsset(template, { image, mask, settings, fields: { name: personName }, forExport: true })
+        ? await renderBrandedAsset(template, { image, mask, settings, fields: fieldValues, forExport: true })
         : renderPipeline(image, mask, settings, PREVIEW_MAX, settings.pixelSize);
       if (cancelled) return;
       const canvas = canvasRef.current;
@@ -132,7 +132,7 @@ export default function App() {
       cancelled = true;
       cancelAnimationFrame(rafRef.current);
     };
-  }, [image, mask, settings, template, personName]);
+  }, [image, mask, settings, template, fieldValues]);
 
   // ---------- export ----------
   const doExport = useCallback(
@@ -145,9 +145,10 @@ export default function App() {
         let baseName;
         if (template) {
           result = await renderBrandedAsset(template, {
-            image, mask, settings, fields: { name: personName }, forExport: true,
+            image, mask, settings, fields: fieldValues, forExport: true,
           });
-          const slug = personName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          const first = (fieldValues[template.fields[0]?.id] || '').trim();
+          const slug = first.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
           baseName = `${slug || fileName || 'headshot'}-${template.id}`;
         } else {
           const full = Math.max(image.width, image.height);
@@ -168,7 +169,7 @@ export default function App() {
         setExporting(false);
       }
     },
-    [image, mask, settings, fileName, exporting, template, personName]
+    [image, mask, settings, fileName, exporting, template, fieldValues]
   );
 
   const addColor = (color) =>
@@ -260,18 +261,18 @@ export default function App() {
             ]}
             onChange={setExportMode}
           />
-          {template && (
-            <div className="row row-input">
-              <span className="row-label">Name</span>
+          {template && template.fields.map((f) => (
+            <div className="row row-input" key={f.id}>
+              <span className="row-label">{f.label}</span>
               <input
                 type="text"
-                aria-label="Person's name"
-                placeholder={template.fields[0]?.placeholder || 'Name'}
-                value={personName}
-                onChange={(e) => setPersonName(e.target.value)}
+                aria-label={f.label}
+                placeholder={f.placeholder}
+                value={fieldValues[f.id] || ''}
+                onChange={(e) => setFieldValues((v) => ({ ...v, [f.id]: e.target.value }))}
               />
             </div>
-          )}
+          ))}
         </Section>
 
         <button
@@ -292,7 +293,21 @@ export default function App() {
         onDrop={onDrop}
       >
         {image ? (
-          <div className="preview-box">
+          <div
+            className="preview-box"
+            style={(() => {
+              // Adapt the plate to the asset's aspect ratio, up to 90vh
+              const arW = template ? template.width : image.width;
+              const arH = template ? template.height : image.height;
+              const r = (arH / arW).toFixed(4);
+              // Fully visible at all times: bounded by viewport height
+              // and available width, each with a 16px safe area
+              return {
+                aspectRatio: `${arW} / ${arH}`,
+                height: `min(calc(100vh - 32px), calc((100vw - 328px) * ${r}))`,
+              };
+            })()}
+          >
             <canvas
               ref={canvasRef}
               className={`preview ${template ? 'preview-smooth' : ''}`}
