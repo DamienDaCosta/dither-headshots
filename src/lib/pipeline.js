@@ -11,12 +11,17 @@ import { ditherImage, hexToRgb } from './dither.js';
  * @param {object} settings full settings object from the UI
  * @param {number} maxSize cap for the longest output edge
  * @param {number} pixelSize dither cell size in output pixels
+ * @param {object} [opts] { transparent: keep removed background as
+ *                          transparency instead of filling bgColor,
+ *                          allowUpscale: render larger than the source
+ *                          (needed when compositing into templates) }
  * @returns {HTMLCanvasElement} finished composite
  */
-export function renderPipeline(source, mask, settings, maxSize, pixelSize) {
+export function renderPipeline(source, mask, settings, maxSize, pixelSize, opts = {}) {
   const srcW = source.width;
   const srcH = source.height;
-  const scale = Math.min(1, maxSize / Math.max(srcW, srcH));
+  const rawScale = maxSize / Math.max(srcW, srcH);
+  const scale = opts.allowUpscale ? rawScale : Math.min(1, rawScale);
   const outW = Math.max(1, Math.round(srcW * scale));
   const outH = Math.max(1, Math.round(srcH * scale));
 
@@ -69,8 +74,10 @@ export function renderPipeline(source, mask, settings, maxSize, pixelSize) {
   out.width = outW;
   out.height = outH;
   const octx = out.getContext('2d');
-  octx.fillStyle = settings.bgColor;
-  octx.fillRect(0, 0, outW, outH);
+  if (!opts.transparent) {
+    octx.fillStyle = settings.bgColor;
+    octx.fillRect(0, 0, outW, outH);
+  }
   octx.imageSmoothingEnabled = false;
   octx.drawImage(small, 0, 0, outW, outH);
   return out;
