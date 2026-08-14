@@ -330,6 +330,17 @@ export default function App() {
           onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
         />
       </main>
+
+      <footer className="credits">
+        <span className="credits-version">v0.1</span>
+        <span className="credits-app">Span dithering app</span>
+        <span className="credits-by">
+          by{' '}
+          <a href="https://x.com/DamienDacosta" target="_blank" rel="noreferrer">
+            Damien
+          </a>
+        </span>
+      </footer>
     </div>
   );
 }

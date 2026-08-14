@@ -363,6 +363,43 @@ body {
 
 .preview-smooth { image-rendering: auto; }
 
+/* ---------- bottom-right credits ---------- */
+.credits {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  pointer-events: none;
+}
+.credits-version,
+.credits-app {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.credits-version { color: var(--label); }
+.credits-app { color: var(--text); }
+.credits-by {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: -0.11px;
+  color: var(--label);
+}
+.credits-by a {
+  pointer-events: auto;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.credits-by a:hover { color: #002fa7; }
+
 .status-pill {
   position: absolute;
   bottom: 24px;
